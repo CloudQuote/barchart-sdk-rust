@@ -1,11 +1,10 @@
 use std::{iter::from_fn, net::TcpStream, sync::{Arc, atomic::{AtomicBool, Ordering}}};
 
 use parking_lot::Mutex;
-use prost::bytes::Buf;
 use tungstenite::{Bytes, Error, Message, WebSocket, connect, stream::MaybeTlsStream};
 
 use crate::{
-    connection::{Connection, Feed},
+    connection::{Connection, Feed, next_message},
     error::{OpenfeedError, OpenfeedResult},
 };
 
@@ -47,9 +46,8 @@ impl Connection for SyncConnection {
         let mut stream = self.stream.lock();
         from_fn(move || {
             loop {
-                if buff.remaining() >= 2 {
-                    let len = buff.get_u16() as usize;
-                    return Some(Ok(buff.split_to(len)));
+                if let Some(message) = next_message(&mut buff) {
+                    return Some(message);
                 }
                 match stream.read() {
                     Ok(Message::Binary(data)) => buff = data,

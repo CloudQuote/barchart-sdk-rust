@@ -25,7 +25,7 @@ use crate::{
 };
 
 /// Settings required for establishing a connection.
-/// Server defaults to "openfeed.aws.barchart.com"
+/// Server defaults to "wss://openfeed.aws.barchart.com/ws"
 /// ```
 /// let config = OpenfeedConfig::default()
 ///     .username("<user>")
@@ -43,7 +43,7 @@ impl Default for OpenfeedConfig {
         OpenfeedConfig {
             username: String::new(),
             password: String::new(),
-            server: "openfeed.aws.barchart.com".to_string(),
+            server: "wss://openfeed.aws.barchart.com/ws".to_string(),
         }
     }
 }
@@ -57,9 +57,18 @@ impl OpenfeedConfig {
         self.password = password.into();
         self
     }
+    /// Set a complete WebSocket URL. Bare hostnames retain the legacy ws://host/ws behavior.
     pub fn server(mut self, server: impl Into<String>) -> Self {
         self.server = server.into();
         self
+    }
+
+    fn endpoint(&self) -> String {
+        if self.server.contains("://") {
+            self.server.clone()
+        } else {
+            format!("ws://{}/ws", self.server)
+        }
     }
 }
 
@@ -86,8 +95,7 @@ impl OpenfeedClient {
     /// Creates a new, authenticated connection using the client config
     #[maybe_async::maybe_async]
     pub async fn connect(&mut self) -> OpenfeedResult<()> {
-        self.connection =
-            Some(ConnectionType::new(format!("ws://{}/ws", self.config.server)).await?);
+        self.connection = Some(ConnectionType::new(self.config.endpoint()).await?);
 
         let login_request = OpenfeedGatewayRequest {
             data: Some(LoginRequestData(LoginRequest {
@@ -449,5 +457,23 @@ impl InstrumentOptions {
 
     pub(crate) fn sub_request(self) -> InstrumentRequest {
         self.inst_request
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OpenfeedConfig;
+
+    #[test]
+    fn endpoint_preserves_urls_and_legacy_hosts() {
+        let config = OpenfeedConfig::default();
+        assert_eq!(config.endpoint(), "wss://openfeed.aws.barchart.com/ws");
+        for url in ["ws://localhost:9000/ws", "wss://example.org/feed?channel=1"] {
+            assert_eq!(OpenfeedConfig::default().server(url).endpoint(), url);
+        }
+        assert_eq!(
+            config.server("localhost:9000").endpoint(),
+            "ws://localhost:9000/ws"
+        );
     }
 }

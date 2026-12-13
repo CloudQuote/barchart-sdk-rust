@@ -11,11 +11,10 @@ use async_tungstenite::smol::{ConnectStream, connect_async};
 use async_tungstenite::tokio::{ConnectStream, connect_async};
 use async_tungstenite::{WebSocketReceiver, WebSocketSender};
 
-use prost::bytes::Buf;
 use tungstenite::{Bytes, Error, Message};
 
 use crate::{
-    connection::{Connection, Feed},
+    connection::{Connection, Feed, next_message},
     error::{OpenfeedError, OpenfeedResult},
 };
 
@@ -64,10 +63,8 @@ impl Connection for AsyncConnection {
             (conn, buff),
             move |(mut conn, mut buff)| async move {
                 loop {
-                    if buff.remaining() >= 2 {
-                        let len = buff.get_u16() as usize;
-                        let msg = buff.split_to(len);
-                        return Some((Ok(msg), (conn, buff)));
+                    if let Some(message) = next_message(&mut buff) {
+                        return Some((message, (conn, buff)));
                     }
                     match conn.next().await {
                         Some(Ok(Message::Binary(data))) => buff = data,

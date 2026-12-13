@@ -17,7 +17,7 @@ pub struct Args {
     pub service: String,
 
     /// Server to connect to
-    #[arg(long, default_value_t={"openfeed.aws.barchart.com".to_string()})]
+    #[arg(long, default_value_t={"wss://openfeed.aws.barchart.com/ws".to_string()})]
     pub server: String,
 
     /// Comma separated list of symbols

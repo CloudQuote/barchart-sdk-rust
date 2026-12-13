@@ -20,6 +20,13 @@ sdk-rust = { git = "https://github.com/openfeed-org/sdk-rust", features=["tokio-
 
 At least one runtime feature must be provided in order to use the client.
 
+## Gateway address
+
+The default endpoint is `wss://openfeed.aws.barchart.com/ws`. Pass a complete
+`wss://` or `ws://` URL to `OpenfeedConfig::server` to override it. Bare
+hostnames still expand to `ws://host/ws` for compatibility. Use plaintext
+only on a trusted network.
+
 ## Usage
 Upon connection, the client may subscribe to either individual symbols or entire exchanges. More information about the available methods [here]("https://docs.barchart.com/openfeed/#/openfeed_streaming"). Streaming data can be accessed from the client via a `Feed` type which is either an `Iterator` or `Stream` depending on the runtime feature selected. Feed messages can be read off the stream with `read_messages()` or as raw bytes with `read_bytes()`.
 
